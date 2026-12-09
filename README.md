@@ -55,3 +55,7 @@ src/
   domain/       règles métier sans dépendance à l'interface (alertes…)
   hooks/        hooks React
 ```
+
+## Licence
+
+[MIT](LICENSE)
