@@ -18,13 +18,15 @@ Application mobile iOS et Android, gratuite, sans publicité et sans pistage. Le
 
 ## État
 
-Squelette de l'application : les trois onglets, la base locale et l'ajout rapide de produits.
+En développement. Disponible : les trois onglets, la base locale, la recherche de produits (produits déjà connus puis Open Food Facts), le scan du code-barres, la création de produits perso et les pictos par aliment.
 
 ## Stack
 
 - [Expo](https://expo.dev/) (SDK 58), React Native, TypeScript
 - Expo Router avec onglets natifs
 - expo-sqlite pour la base locale, migrations versionnées par `PRAGMA user_version`
+- expo-camera pour le scan des codes-barres
+- Pictos au trait [Lucide](https://lucide.dev/) (licence ISC)
 - Jest (`jest-expo`) pour les tests
 
 ## Démarrer
@@ -54,7 +56,12 @@ src/
   db/           schéma, migrations et requêtes SQLite
   domain/       règles métier sans dépendance à l'interface (alertes…)
   hooks/        hooks React
+  services/     accès aux services externes (Open Food Facts)
 ```
+
+## Données
+
+Les informations produits viennent d'[Open Food Facts](https://world.openfoodfacts.org/), base de données ouverte publiée sous licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Les produits consultés sont gardés sur le téléphone pour fonctionner hors ligne.
 
 ## Licence
 

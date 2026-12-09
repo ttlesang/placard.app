@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { ProductIcon } from '@/components/product-icon';
 import { Colors, Spacing, ZoneColors } from '@/constants/theme';
 import { alertFor } from '@/domain/alerts';
 import type { Item } from '@/domain/types';
@@ -24,10 +25,11 @@ export function ItemRow({ item, today, onLongPress }: Props) {
       onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityHint="Appui long pour marquer comme fini">
-      {/* Placeholder until the line pictograms are drawn. */}
-      <View style={[styles.icon, { backgroundColor: ZoneColors[item.zone] }]}>
-        <Text style={styles.iconText}>{item.name.charAt(0).toUpperCase()}</Text>
-      </View>
+      <ProductIcon
+        name={item.name}
+        categoryId={item.categoryId}
+        background={ZoneColors[item.zone]}
+      />
       <Text style={styles.name} numberOfLines={1}>
         {item.name}
       </Text>
@@ -46,14 +48,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     gap: Spacing.three,
   },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconText: { fontSize: 17, color: Colors.text },
   name: { fontSize: 17, color: Colors.text, flexShrink: 1 },
   alert: { fontSize: 15, color: Colors.accent },
   quantity: { marginLeft: 'auto', fontSize: 16, color: Colors.textSecondary },

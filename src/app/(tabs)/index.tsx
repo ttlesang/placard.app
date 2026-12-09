@@ -3,10 +3,10 @@ import { Fragment } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { ItemRow } from '@/components/item-row';
-import { QuickAdd } from '@/components/quick-add';
+import { ProductSearch } from '@/components/product-search';
 import { Screen, SectionHeader } from '@/components/screen';
 import { Colors, ZoneLabels, ZoneOrder } from '@/constants/theme';
-import { quickAdd, setStatus } from '@/db/items';
+import { setStatus } from '@/db/items';
 import { todayIso } from '@/domain/alerts';
 import { useItems } from '@/hooks/use-items';
 
@@ -17,13 +17,7 @@ export default function PantryScreen() {
 
   return (
     <Screen title="Le placard">
-      <QuickAdd
-        placeholder="Ajouter un produit"
-        onSubmit={async (name) => {
-          await quickAdd(db, name, 'pantry');
-          await reload();
-        }}
-      />
+      <ProductSearch placeholder="Ajouter un produit" target="pantry" onAdded={reload} />
 
       {items.length === 0 && (
         <Text style={styles.empty}>Ton placard est vide. Ajoute ce que tu as sous la main.</Text>

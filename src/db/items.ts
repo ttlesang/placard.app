@@ -3,8 +3,6 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Item, ItemStatus, StockLevel, Zone } from '@/domain/types';
 
-import { DEFAULT_CATEGORY_ID } from './categories';
-
 type ItemRow = {
   id: string;
   household_id: string;
@@ -65,67 +63,30 @@ export async function listItems(db: SQLiteDatabase, statuses: ItemStatus[]): Pro
   return rows.map(toItem);
 }
 
-/**
- * Finds a product by name, or creates a custom one in the default category.
- * Open Food Facts search will plug in here.
- */
-async function findOrCreateProduct(
+/** Puts a product in the pantry or the basket, in the zone of its category. */
+export async function addItem(
   db: SQLiteDatabase,
-  householdId: string,
-  name: string,
-): Promise<{ id: string; zone: Zone }> {
-  const existing = await db.getFirstAsync<{ id: string; zone: Zone }>(
-    `SELECT p.id, c.zone FROM product p JOIN category c ON c.id = p.category_id
-     WHERE p.name = ? COLLATE NOCASE AND (p.household_id IS NULL OR p.household_id = ?)
-     LIMIT 1`,
-    name,
-    householdId,
-  );
-  if (existing) return existing;
-
-  const category = await db.getFirstAsync<{ zone: Zone }>(
-    'SELECT zone FROM category WHERE id = ?',
-    DEFAULT_CATEGORY_ID,
-  );
-  const id = Crypto.randomUUID();
-  const now = new Date().toISOString();
-  await db.runAsync(
-    `INSERT INTO product (id, household_id, name, category_id, source, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'custom', ?, ?)`,
-    id,
-    householdId,
-    name,
-    DEFAULT_CATEGORY_ID,
-    now,
-    now,
-  );
-  return { id, zone: category?.zone ?? 'epicerie' };
-}
-
-/** Quick add from the text field at the top of the pantry or the basket. */
-export async function quickAdd(
-  db: SQLiteDatabase,
-  rawName: string,
+  productId: string,
   status: Extract<ItemStatus, 'pantry' | 'basket'>,
 ): Promise<void> {
-  const name = rawName.trim();
-  if (!name) return;
-  await db.withTransactionAsync(async () => {
-    const householdId = await getHouseholdId(db);
-    const product = await findOrCreateProduct(db, householdId, name);
-    const now = new Date().toISOString();
-    await db.runAsync(
-      `INSERT INTO item (id, household_id, product_id, zone, quantity, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
-      Crypto.randomUUID(),
-      householdId,
-      product.id,
-      product.zone,
-      status,
-      now,
-      now,
-    );
-  });
+  const householdId = await getHouseholdId(db);
+  const product = await db.getFirstAsync<{ zone: Zone }>(
+    'SELECT c.zone FROM product p JOIN category c ON c.id = p.category_id WHERE p.id = ?',
+    productId,
+  );
+  if (!product) throw new Error(`Unknown product ${productId}`);
+  const now = new Date().toISOString();
+  await db.runAsync(
+    `INSERT INTO item (id, household_id, product_id, zone, quantity, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
+    Crypto.randomUUID(),
+    householdId,
+    productId,
+    product.zone,
+    status,
+    now,
+    now,
+  );
 }
 
 export async function setStatus(db: SQLiteDatabase, id: string, status: ItemStatus) {

@@ -1,9 +1,11 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { nameKey } from '@/domain/names';
+
 import { CATEGORY_SEEDS } from './categories';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 /**
  * Schema v1.
@@ -141,6 +143,26 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
       await db.runAsync('INSERT INTO settings (household_id) VALUES (?)', householdId);
     });
     version = 1;
+  }
+
+  if (version === 1) {
+    // v2: accent-insensitive name key, so "comte" finds "Comté" and the same
+    // food is never stored twice under two spellings.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync('ALTER TABLE product ADD COLUMN name_key TEXT');
+      const products = await db.getAllAsync<{ id: string; name: string }>(
+        'SELECT id, name FROM product',
+      );
+      for (const product of products) {
+        await db.runAsync(
+          'UPDATE product SET name_key = ? WHERE id = ?',
+          nameKey(product.name),
+          product.id,
+        );
+      }
+      await db.execAsync('CREATE INDEX product_name_key ON product (name_key)');
+    });
+    version = 2;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
