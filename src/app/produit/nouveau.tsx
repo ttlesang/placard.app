@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Colors, Spacing, ZoneColors, ZoneLabels, ZoneOrder } from '@/constants/theme';
 import { CATEGORY_SEEDS, DEFAULT_CATEGORY_ID } from '@/db/categories';
 import { addItem, getHouseholdId } from '@/db/items';
-import { createCustomProduct } from '@/db/products';
+import { getOrCreateProduct } from '@/db/products';
 
 /**
  * Custom product, in the spirit of Bring!: a name and a category, nothing more.
@@ -23,10 +23,11 @@ export default function NewProductScreen() {
   const save = async () => {
     if (!canSave) return;
     const householdId = await getHouseholdId(db);
-    const productId = await createCustomProduct(db, householdId, {
+    const productId = await getOrCreateProduct(db, householdId, {
       name,
       categoryId,
       barcode: params.barcode,
+      source: 'custom',
     });
     await addItem(db, productId, target);
     router.back();

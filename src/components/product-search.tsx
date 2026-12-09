@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { Colors, Spacing, ZoneColors } from '@/constants/theme';
 import { addItem, getHouseholdId } from '@/db/items';
 import { type ProductSummary, saveOffProduct, searchLocalProducts } from '@/db/products';
+import { groupByName, nameKey } from '@/domain/names';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { type OffProduct, searchProducts } from '@/services/openfoodfacts';
 
@@ -74,9 +75,14 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
     onAdded();
   };
 
-  const localNames = new Set(local.map((p) => p.name.toLowerCase()));
-  const remoteOnly = remoteProducts.filter((p) => !localNames.has(p.name.toLowerCase()));
-  const exactLocal = local.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  const key = nameKey(name);
+  const exactLocal = local.find((p) => p.key === key);
+  const suggestions = groupByName(remoteProducts, name, new Set(local.map((p) => p.key)));
+
+  const addFromOff = async (suggestion: { name: string; categoriesTags: string[] }) => {
+    const householdId = await getHouseholdId(db);
+    await addProduct(await saveOffProduct(db, householdId, suggestion));
+  };
 
   return (
     <View style={styles.container}>
@@ -91,7 +97,9 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
           autoCapitalize="sentences"
           autoCorrect={false}
           onSubmitEditing={() => {
+            const exactRemote = suggestions.find((s) => s.key === key);
             if (exactLocal) addProduct(exactLocal.id);
+            else if (exactRemote) addFromOff(exactRemote);
             else if (name) router.push({ pathname: '/produit/nouveau', params: { name, target } });
           }}
         />
@@ -110,22 +118,20 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
             <Suggestion
               key={p.id}
               title={p.name}
-              subtitle={p.brand}
               color={ZoneColors[p.zone]}
               onPress={() => addProduct(p.id)}
             />
           ))}
-          {remoteOnly.map((p) => (
+          {suggestions.map((s) => (
             <Suggestion
-              key={p.barcode}
-              title={p.name}
-              subtitle={p.brand}
+              key={s.key}
+              title={s.name}
               color={Colors.border}
-              onPress={async () => addProduct(await saveOffProduct(db, p))}
+              onPress={() => addFromOff(s)}
             />
           ))}
           {loading && <ActivityIndicator style={styles.loader} color={Colors.textSecondary} />}
-          {!exactLocal && (
+          {!exactLocal && !suggestions.some((s) => s.key === key) && (
             <Suggestion
               title={`Créer « ${name} »`}
               subtitle="Produit perso"
@@ -135,7 +141,7 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
               }
             />
           )}
-          {remoteOnly.length > 0 && (
+          {suggestions.length > 0 && (
             <Text style={styles.attribution}>Données Open Food Facts, licence ODbL</Text>
           )}
         </View>
@@ -146,7 +152,7 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
 
 function Suggestion(props: {
   title: string;
-  subtitle?: string | null;
+  subtitle?: string;
   color: string;
   onPress: () => void;
 }) {
