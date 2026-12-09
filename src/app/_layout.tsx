@@ -15,7 +15,7 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="scanner"
-          options={{ presentation: 'fullScreenModal', title: 'Scanner un produit' }}
+          options={{ presentation: 'fullScreenModal', headerShown: false }}
         />
       </Stack>
     </SQLiteProvider>

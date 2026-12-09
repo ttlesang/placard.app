@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Spacing } from '@/constants/theme';
 import { addItem, getHouseholdId } from '@/db/items';
@@ -16,6 +17,7 @@ export default function ScannerScreen() {
   const params = useLocalSearchParams<{ target?: string }>();
   const target = params.target === 'basket' ? 'basket' : 'pantry';
   const [permission, requestPermission] = useCameraPermissions();
+  const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   // The camera fires many events per second: handle one barcode at a time.
   const busy = useRef(false);
@@ -34,7 +36,7 @@ export default function ScannerScreen() {
       }
       const off = await fetchProductByBarcode(barcode);
       if (off) {
-        await addItem(db, await saveOffProduct(db, off), target);
+        await addItem(db, await saveOffProduct(db, householdId, off), target);
         router.back();
         return;
       }
@@ -48,7 +50,18 @@ export default function ScannerScreen() {
     }
   };
 
-  if (!permission) return <View style={styles.center} />;
+  const close = (
+    <Pressable
+      style={[styles.close, { top: insets.top + Spacing.two }]}
+      onPress={() => router.back()}
+      accessibilityRole="button"
+      accessibilityLabel="Fermer le scanner"
+      hitSlop={12}>
+      <Text style={styles.closeText}>Fermer</Text>
+    </Pressable>
+  );
+
+  if (!permission) return <View style={styles.center}>{close}</View>;
 
   if (!permission.granted) {
     return (
@@ -60,6 +73,7 @@ export default function ScannerScreen() {
         <Pressable style={styles.button} accessibilityRole="button" onPress={requestPermission}>
           <Text style={styles.buttonText}>Autoriser la caméra</Text>
         </Pressable>
+        {close}
       </View>
     );
   }
@@ -72,6 +86,7 @@ export default function ScannerScreen() {
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
         onBarcodeScanned={status.kind === 'idle' ? (r) => handleBarcode(r.data) : undefined}
       />
+      {close}
       <View style={styles.footer}>
         {status.kind === 'looking' && <Text style={styles.footerText}>Recherche du produit…</Text>}
         {status.kind === 'idle' && (
@@ -114,6 +129,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     gap: Spacing.two,
   },
+  close: {
+    position: 'absolute',
+    left: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: 999,
+    backgroundColor: Colors.background,
+  },
+  closeText: { fontSize: 16, fontWeight: '600', color: Colors.text },
   footerText: { fontSize: 16, color: Colors.text, textAlign: 'center' },
   button: {
     backgroundColor: Colors.text,
