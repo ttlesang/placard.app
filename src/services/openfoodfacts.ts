@@ -8,7 +8,7 @@
 
 const PRODUCT_URL = 'https://world.openfoodfacts.org/api/v2/product';
 const SEARCH_URL = 'https://search.openfoodfacts.org/search';
-const FIELDS = ['code', 'product_name', 'product_name_fr', 'brands', 'categories_tags'];
+const FIELDS = ['code', 'lang', 'product_name', 'product_name_fr', 'brands', 'categories_tags'];
 
 /** OFF asks every client to identify itself. */
 export const USER_AGENT = 'Placard/0.1 (https://github.com/ttlesang/placard.app)';
@@ -38,10 +38,27 @@ function firstBrand(value: unknown): string | null {
   return brands ? brands.split(',')[0].trim() || null : null;
 }
 
-export function toOffProduct(raw: RawProduct | null | undefined): OffProduct | null {
+/** The product's French name, or null when it only has a name in another language. */
+function frenchName(raw: RawProduct): string | null {
+  const fr = text(raw.product_name_fr);
+  if (fr) return fr;
+  const name = raw.product_name;
+  if (name && typeof name === 'object') return text((name as Record<string, unknown>).fr);
+  return raw.lang === 'fr' ? text(name) : null;
+}
+
+/**
+ * `frenchOnly` drops products without a French name ("Salad" next to
+ * "Salade"). It suits name search; a scanned product is kept whatever its
+ * language, since the user is holding it.
+ */
+export function toOffProduct(
+  raw: RawProduct | null | undefined,
+  { frenchOnly = false } = {},
+): OffProduct | null {
   if (!raw) return null;
   const barcode = text(raw.code);
-  const name = text(raw.product_name_fr) ?? text(raw.product_name);
+  const name = frenchOnly ? frenchName(raw) : (frenchName(raw) ?? text(raw.product_name));
   if (!barcode || !name) return null;
   const tags = Array.isArray(raw.categories_tags)
     ? raw.categories_tags.filter((t): t is string => typeof t === 'string')
@@ -63,7 +80,7 @@ export function parseSearchResponse(json: unknown): OffProduct[] {
   const seen = new Set<string>();
   const products: OffProduct[] = [];
   for (const hit of hits) {
-    const product = toOffProduct(hit as RawProduct);
+    const product = toOffProduct(hit as RawProduct, { frenchOnly: true });
     if (product && !seen.has(product.barcode)) {
       seen.add(product.barcode);
       products.push(product);
@@ -96,7 +113,8 @@ export async function searchProducts(query: string, signal?: AbortSignal): Promi
   const params = new URLSearchParams({
     q: query,
     langs: 'fr',
-    page_size: '8',
+    // Extra results make up for the ones without a French name.
+    page_size: '24',
     fields: FIELDS.join(','),
   });
   return parseSearchResponse(await getJson(`${SEARCH_URL}?${params}`, signal));

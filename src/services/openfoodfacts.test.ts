@@ -36,6 +36,28 @@ describe('toOffProduct', () => {
   });
 });
 
+describe('French names', () => {
+  it('only keeps French names when asked', () => {
+    const frenchOnly = { frenchOnly: true };
+    expect(toOffProduct({ code: '1', product_name: 'Salad', lang: 'en' }, frenchOnly)).toBeNull();
+    expect(toOffProduct({ code: '1', product_name: 'Salade', lang: 'fr' }, frenchOnly)?.name).toBe(
+      'Salade',
+    );
+    expect(
+      toOffProduct({ code: '1', product_name: 'Salad', product_name_fr: 'Salade' }, frenchOnly)
+        ?.name,
+    ).toBe('Salade');
+    expect(
+      toOffProduct({ code: '1', product_name: { main: 'Salad', fr: 'Salade' } }, frenchOnly)?.name,
+    ).toBe('Salade');
+    expect(toOffProduct({ code: '1', product_name: { main: 'Salad' } }, frenchOnly)).toBeNull();
+  });
+
+  it('keeps any name for a scanned product', () => {
+    expect(toOffProduct({ code: '1', product_name: 'Salad', lang: 'en' })?.name).toBe('Salad');
+  });
+});
+
 describe('parseProductResponse', () => {
   it('reads a found product', () => {
     expect(
@@ -54,10 +76,11 @@ describe('parseSearchResponse', () => {
   it('keeps valid hits once', () => {
     const products = parseSearchResponse({
       hits: [
-        { code: '1', product_name: 'Penne' },
-        { code: '1', product_name: 'Penne' },
-        { code: '2' },
-        { code: '3', product_name: 'Penne complètes' },
+        { code: '1', lang: 'fr', product_name: 'Penne' },
+        { code: '1', lang: 'fr', product_name: 'Penne' },
+        { code: '2', lang: 'fr' },
+        { code: '3', lang: 'fr', product_name: 'Penne complètes' },
+        { code: '4', lang: 'en', product_name: 'Wholewheat penne' },
       ],
     });
     expect(products.map((p) => p.barcode)).toEqual(['1', '3']);
