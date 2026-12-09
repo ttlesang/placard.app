@@ -1,10 +1,10 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { QuickAdd } from '@/components/quick-add';
+import { ProductSearch } from '@/components/product-search';
 import { Screen } from '@/components/screen';
 import { Colors, Spacing } from '@/constants/theme';
-import { quickAdd, setStatus, storeCheckedItems } from '@/db/items';
+import { setStatus, storeCheckedItems } from '@/db/items';
 import { useItems } from '@/hooks/use-items';
 
 export default function BasketScreen() {
@@ -14,13 +14,7 @@ export default function BasketScreen() {
 
   return (
     <Screen title="Le cabas">
-      <QuickAdd
-        placeholder="Ajouter au cabas"
-        onSubmit={async (name) => {
-          await quickAdd(db, name, 'basket');
-          await reload();
-        }}
-      />
+      <ProductSearch placeholder="Ajouter au cabas" target="basket" onAdded={reload} />
 
       {items.length === 0 && (
         <Text style={styles.empty}>Rien à acheter. Ce qui se vide au placard arrivera ici.</Text>
