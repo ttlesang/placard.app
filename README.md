@@ -18,7 +18,7 @@ Application mobile iOS et Android, gratuite, sans publicité et sans pistage. Le
 
 ## État
 
-En développement. Disponible : les trois onglets, la base locale, la recherche de produits (produits déjà connus puis Open Food Facts), le scan du code-barres et la création de produits perso.
+En développement. Disponible : les trois onglets, la base locale, la recherche de produits (produits déjà connus puis Open Food Facts), le scan du code-barres, la création de produits perso et les pictos par aliment.
 
 ## Stack
 
@@ -26,6 +26,7 @@ En développement. Disponible : les trois onglets, la base locale, la recherche 
 - Expo Router avec onglets natifs
 - expo-sqlite pour la base locale, migrations versionnées par `PRAGMA user_version`
 - expo-camera pour le scan des codes-barres
+- Pictos au trait [Lucide](https://lucide.dev/) (licence ISC)
 - Jest (`jest-expo`) pour les tests
 
 ## Démarrer

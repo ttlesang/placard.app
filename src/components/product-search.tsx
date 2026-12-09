@@ -3,9 +3,12 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ProductIcon } from '@/components/product-icon';
 import { Colors, Spacing, ZoneColors } from '@/constants/theme';
+import { CATEGORY_SEEDS } from '@/db/categories';
 import { addItem, getHouseholdId } from '@/db/items';
 import { type ProductSummary, saveOffProduct, searchLocalProducts } from '@/db/products';
+import { categoryFromOffTags } from '@/domain/categorize';
 import { groupByName, nameKey } from '@/domain/names';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { type OffProduct, searchProducts } from '@/services/openfoodfacts';
@@ -118,23 +121,30 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
             <Suggestion
               key={p.id}
               title={p.name}
+              categoryId={p.categoryId}
               color={ZoneColors[p.zone]}
               onPress={() => addProduct(p.id)}
             />
           ))}
-          {suggestions.map((s) => (
-            <Suggestion
-              key={s.key}
-              title={s.name}
-              color={Colors.border}
-              onPress={() => addFromOff(s)}
-            />
-          ))}
+          {suggestions.map((s) => {
+            const categoryId = categoryFromOffTags(s.categoriesTags);
+            return (
+              <Suggestion
+                key={s.key}
+                title={s.name}
+                categoryId={categoryId}
+                color={ZoneColors[zoneOf(categoryId)]}
+                onPress={() => addFromOff(s)}
+              />
+            );
+          })}
           {loading && <ActivityIndicator style={styles.loader} color={Colors.textSecondary} />}
           {!exactLocal && !suggestions.some((s) => s.key === key) && (
             <Suggestion
               title={`Créer « ${name} »`}
               subtitle="Produit perso"
+              iconName={name}
+              categoryId="autre"
               color={Colors.accentSoft}
               onPress={() =>
                 router.push({ pathname: '/produit/nouveau', params: { name, target } })
@@ -150,15 +160,26 @@ export function ProductSearch({ placeholder, target, onAdded }: Props) {
   );
 }
 
+function zoneOf(categoryId: string) {
+  return CATEGORY_SEEDS.find((c) => c.id === categoryId)?.zone ?? 'epicerie';
+}
+
 function Suggestion(props: {
   title: string;
   subtitle?: string;
+  categoryId: string;
   color: string;
+  iconName?: string;
   onPress: () => void;
 }) {
   return (
     <Pressable style={styles.suggestion} onPress={props.onPress} accessibilityRole="button">
-      <View style={[styles.swatch, { backgroundColor: props.color }]} />
+      <ProductIcon
+        name={props.iconName ?? props.title}
+        categoryId={props.categoryId}
+        background={props.color}
+        size={32}
+      />
       <View style={styles.suggestionText}>
         <Text style={styles.suggestionTitle} numberOfLines={1}>
           {props.title}
@@ -210,7 +231,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.border,
   },
-  swatch: { width: 28, height: 28, borderRadius: 7 },
   suggestionText: { flexShrink: 1 },
   suggestionTitle: { fontSize: 16, color: Colors.text },
   suggestionSubtitle: { fontSize: 13, color: Colors.textSecondary },

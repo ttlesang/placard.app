@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ProductIcon } from '@/components/product-icon';
 import { Colors, Spacing, ZoneColors, ZoneLabels, ZoneOrder } from '@/constants/theme';
 import { CATEGORY_SEEDS, DEFAULT_CATEGORY_ID } from '@/db/categories';
 import { addItem, getHouseholdId } from '@/db/items';
@@ -71,6 +72,12 @@ export default function NewProductScreen() {
                     { backgroundColor: ZoneColors[zone] },
                     selected && styles.chipSelected,
                   ]}>
+                  <ProductIcon
+                    name=""
+                    categoryId={c.id}
+                    background="transparent"
+                    size={22}
+                  />
                   <Text style={styles.chipText}>{c.name}</Text>
                 </Pressable>
               );
@@ -115,6 +122,9 @@ const styles = StyleSheet.create({
   zoneLabel: { fontSize: 14, color: Colors.textSecondary, marginBottom: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
